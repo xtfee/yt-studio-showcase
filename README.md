@@ -63,14 +63,40 @@ topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact
 - **Long LLM work runs off the main loop.** Writing with a reasoning model takes 20–30 minutes, so it runs in a background thread. The shared scheduler (two channels, one container) never blocks.
 - **Typed errors.** "Wait" (quota, agent not done yet) never counts as a failure, quality-gate failures reject the topic, everything else is retried with Telegram alerts.
 
+### Horyzont Zdarzeń: on-screen look
+
 | | |
 |---|---|
-| ![Frame style](docs/frames/frame-style-control.jpg) | ![Chapter card](docs/frames/chapter-card.jpg) |
-| *"Control room" frame style around an archive image* | *Chapter card, shown while the narrator reads the chapter title* |
-| ![Number card](docs/frames/number-card.jpg) | ![Archive frame style](docs/frames/frame-style-archive.jpg) |
-| *Number card, appearing on the exact spoken word* | *"Archive" frame style with the chapter bar* |
+| ![Glass card](docs/frames/glass-card.jpg) | ![2.5D depth](docs/frames/depth-2-5d.jpg) |
+| *Archive photo as a glass card over its own blurred copy, with the chapter bar* | *2.5D depth: the planet drifts away from the star field* |
+| ![Magnifier](docs/frames/magnifier.jpg) | ![Chapter card](docs/frames/chapter-card.jpg) |
+| *Magnifier: the camera moves onto the detail the narrator is naming* | *Chapter card, shown while the narrator reads the chapter title* |
+| ![Number card](docs/frames/number-card.jpg) | ![Timeline](docs/frames/timeline.jpg) |
+| *Number card, counting up on the exact spoken word* | *Timeline card, points appearing one by one* |
 
-🎧 **Music samples** (synthesized per episode, with narrator, as heard in the videos): [bells](docs/audio/music-bells.mp3) · [pulsar](docs/audio/music-pulsar.mp3) · [crystal](docs/audio/music-crystal.mp3) · [nebula](docs/audio/music-nebula.mp3)
+### Animations rendered from real data
+
+| | |
+|---|---|
+| ![Descent into Jupiter](docs/animations/jupiter-descent.jpg) | ![Heights](docs/animations/heights.jpg) |
+| *Descent into Jupiter, from the Galileo probe's measurements (NASA PDS)* | *True-scale cross-sections of Everest, Maxwell Montes and Olympus Mons (DEM data)* |
+| ![Mass of the Solar System](docs/animations/mass-share.jpg) | ![Galaxy merger](docs/animations/galaxy-merger.jpg) |
+| *Where the Solar System's mass is (NASA fact sheets)* | *Milky Way and Andromeda merger, an N-body simulation* |
+| ![Future of the Sun](docs/animations/sun-future.jpg) | ![Lookback](docs/animations/lookback.jpg) |
+| *The Sun's future from a stellar evolution model (MIST)* | *Light-travel lookback: what Earth looked like when the light left* |
+
+### AEZAKMI: frames from the "Hot Coffee" episode
+
+| | |
+|---|---|
+| ![Timeline](docs/aezakmi/timeline.jpg) | ![Headline card](docs/aezakmi/headline.jpg) |
+| *Timeline of the scandal over gameplay footage* | *Real press headline with source and date* |
+| ![Rating card](docs/aezakmi/rating-card.jpg) | ![Vote card](docs/aezakmi/vote-card.jpg) |
+| *Rating change, M → AO* | *Number card over archive news footage* |
+| ![Bar chart](docs/aezakmi/bar-chart.jpg) | ![End screen](docs/aezakmi/end-screen.jpg) |
+| *Who got what from the settlement* | *Animated end screen* |
+
+Every clip carries a credit tag of the channel it comes from.
 
 ---
 
@@ -84,7 +110,7 @@ topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact
 
 **No repeated shots.** Perceptual hashing catches the same image hosted on two sites, a vision model rejects clips with burned-in text or the wrong mission, and adjacent generic shots are merged instead of cycling.
 
-**Procedural music, zero copyright risk.** Every film gets its own track synthesized in NumPy from a seed (key, progression, melody, one of four styles), ducked under the narrator with a sidechain compressor.
+**Licensed music, mixed per film.** The score comes from a library of tracks composed with ElevenLabs Music under a commercial license, ordered per episode and joined with smooth crossfades, then ducked under the narrator with a sidechain compressor. A NumPy synthesizer stands by as a fallback, so a film never ships silent.
 
 **Built for a 4 GB server.** Pairwise transitions instead of one huge filter graph, capped ffmpeg threads, models freed after use, a disk guard, and a code fingerprint in `/health` to confirm which build is live after every deploy.
 
@@ -101,7 +127,7 @@ See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 | Automation | GitHub Actions (`repository_dispatch`, cron), local Windows worker, job claiming via REST |
 | Voice | ElevenLabs, Gemini TTS fallback, faster-whisper alignment |
 | Video | ffmpeg, OpenCV, Pillow, data-driven animation renderer |
-| Audio | NumPy synthesis, sidechain compression, loudnorm |
+| Audio | ElevenLabs Music library, ffmpeg crossfades and sidechain compression, loudnorm, NumPy synth fallback |
 | Sources | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, YouTube Data API |
 | Publishing | YouTube Data API v3 (resumable upload, scheduling, thumbnails, captions, playlists) |
 | Notifications | Telegram Bot API |

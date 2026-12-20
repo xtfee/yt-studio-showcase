@@ -106,8 +106,13 @@ topic → research → outline → script → factcheck → metadata → voice �
 **Animations.** Shots that explain scale or motion are rendered from real data: orbits from published elements, size and distance ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland, 3D simulations. A hard cap on their share of screen time keeps the film footage-first.
 
 **Look**
-- Four on-screen frame styles (observatory, control room, archive, orbit), chosen by episode id.
-- A chapter label bar, plus chapter and number cards rendered with Pillow.
+- Every photo gets a treatment chosen from its size and content:
+  - *glass card*: the photo floats over a blurred copy of itself, with a slight 3D tilt, soft shadow and one light sweep;
+  - *2.5D depth*: a bright object is separated from the star field and drifts away from it, the hole behind it inpainted;
+  - *magnifier*: when the vision model has located the detail the narrator names, the camera moves onto it, circles it and labels it;
+  - otherwise full-screen camera motion.
+- Three chapter-bar styles rotate between films (observatory, control room, orbit).
+- Animated cards (chapter, number, scale, timeline) are drawn frame by frame over a blurred still from the film.
 
 **Transitions.** Crossfades are applied pairwise. One large `xfade` graph over a whole film ran out of memory on a 4 GB server.
 
@@ -117,25 +122,16 @@ narration ─┬─────────────────────�
            └─ sidechain key ─┐              ├─ amix ─ loudnorm (-14 LUFS) ─ output
 music ── volume ── sidechaincompress ───────┘
 ```
-- The music track is generated for the exact film length.
+- The music bed is cut to the exact film length.
 - Under speech it is compressed gently (ratio 2.5, slow release), so it stays audible but never competes with the voice.
 
 **Subtitles.** An SRT file is built from the aligned sentences and chapter titles.
 
-## 9. Music synthesis
+## 9. Music
 
-- Every film gets its own track, generated in NumPy from a seed (the episode id). The seed picks:
-  - the key
-  - the chord progression (minor and Phrygian, dark but not menacing)
-  - the chord length
-  - the melody
-- Four styles rotate between films:
-  - **Bells:** pads with a slow, wandering bell melody and echo, which rests every fourth chord.
-  - **Pulsar:** dark pads, a soft low heartbeat-like pulse that swells and fades, sparse echoing pings.
-  - **Crystal:** pads with a gentle plucked arpeggio that drifts in and out.
-  - **Nebula:** a wordless choir-like timbre, an octave shimmer, occasional low gong strikes.
-- Each track is normalized to the same RMS, so the mix level is identical across styles.
-- A 15-minute track takes 12-50 s to generate and stays under about 650 MB of peak memory.
+- The score comes from a library of tracks composed with **ElevenLabs Music** (commercial license), each one written for a mood: wonder, mystery, tension, hope, melancholy, scale, curiosity, deep space.
+- The order is shuffled from a seed (the episode id), so neighbouring films never open the same way, and tracks are joined with 6-second crossfades into one bed of the exact film length.
+- **Fallback:** if the library is unavailable, a NumPy synthesizer generates a track from the same seed (key, chord progression, melody, one of four timbres), so a film never ships silent.
 
 ## 10. Thumbnail
 

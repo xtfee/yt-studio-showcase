@@ -63,14 +63,40 @@ temat → research → [Sonnet: weryfikacja] → plan → scenariusz → [Sonnet
 - **Długa praca LLM poza główną pętlą.** Model rozumujący pisze scenariusz 20–30 minut, więc robi to w wątku w tle. Wspólny harmonogram (dwa kanały, jeden kontener) nigdy się nie blokuje.
 - **Typowane błędy.** „Czekaj” (limit, agent jeszcze nie skończył) nie jest porażką, oblana bramka jakości odrzuca temat, a resztę ponawia z alertami na Telegramie.
 
+### Horyzont Zdarzeń: oprawa
+
 | | |
 |---|---|
-| ![Oprawa](docs/frames/frame-style-control.jpg) | ![Plansza rozdziału](docs/frames/chapter-card.jpg) |
-| *Oprawa „sterownia” wokół zdjęcia archiwalnego* | *Plansza rozdziału, gdy lektor czyta tytuł* |
-| ![Plansza z liczbą](docs/frames/number-card.jpg) | ![Oprawa archiwalna](docs/frames/frame-style-archive.jpg) |
-| *Plansza z liczbą, dokładnie na wypowiadanym słowie* | *Oprawa „archiwum” z paskiem rozdziału* |
+| ![Szklana karta](docs/frames/glass-card.jpg) | ![Głębia 2.5D](docs/frames/depth-2-5d.jpg) |
+| *Zdjęcie archiwalne jako szklana karta nad własną rozmytą kopią, z paskiem rozdziału* | *Głębia 2.5D: planeta odjeżdża od tła gwiazd* |
+| ![Lupa](docs/frames/magnifier.jpg) | ![Plansza rozdziału](docs/frames/chapter-card.jpg) |
+| *Lupa: najazd na szczegół, o którym mówi lektor* | *Plansza rozdziału, gdy lektor czyta tytuł* |
+| ![Plansza z liczbą](docs/frames/number-card.jpg) | ![Oś czasu](docs/frames/timeline.jpg) |
+| *Plansza z liczbą, odliczanie dokładnie na wypowiadanym słowie* | *Oś czasu, punkty wskakują po kolei* |
 
-🎧 **Próbki muzyki** (syntezowanej do każdego odcinka, z lektorem, tak jak w filmach): [dzwony](docs/audio/music-bells.mp3) · [pulsar](docs/audio/music-pulsar.mp3) · [kryształ](docs/audio/music-crystal.mp3) · [mgławica](docs/audio/music-nebula.mp3)
+### Animacje z prawdziwych danych
+
+| | |
+|---|---|
+| ![W głąb Jowisza](docs/animations/jupiter-descent.jpg) | ![Wysokości](docs/animations/heights.jpg) |
+| *W głąb Jowisza, z pomiarów sondy Galileo (NASA PDS)* | *Przekroje Everestu, Maxwell Montes i Olympus Mons w prawdziwej skali (dane DEM)* |
+| ![Masa Układu Słonecznego](docs/animations/mass-share.jpg) | ![Zderzenie galaktyk](docs/animations/galaxy-merger.jpg) |
+| *Gdzie jest masa Układu Słonecznego (NASA)* | *Zderzenie Drogi Mlecznej z Andromedą, symulacja N-ciał* |
+| ![Przyszłość Słońca](docs/animations/sun-future.jpg) | ![Spojrzenie wstecz](docs/animations/lookback.jpg) |
+| *Przyszłość Słońca z modelu ewolucji gwiazd (MIST)* | *Spojrzenie wstecz: jak wyglądała Ziemia, gdy wyruszyło światło* |
+
+### AEZAKMI: kadry z odcinka „Hot Coffee”
+
+| | |
+|---|---|
+| ![Oś czasu](docs/aezakmi/timeline.jpg) | ![Nagłówek prasowy](docs/aezakmi/headline.jpg) |
+| *Oś czasu afery nad gameplayem* | *Prawdziwy nagłówek prasowy ze źródłem i datą* |
+| ![Zmiana kategorii](docs/aezakmi/rating-card.jpg) | ![Głosowanie](docs/aezakmi/vote-card.jpg) |
+| *Zmiana kategorii wiekowej M → AO* | *Plansza z liczbą na archiwalnym nagraniu z wiadomości* |
+| ![Wykres](docs/aezakmi/bar-chart.jpg) | ![Ekran końcowy](docs/aezakmi/end-screen.jpg) |
+| *Kto ile dostał z ugody* | *Animowany ekran końcowy* |
+
+Każdy klip ma podpis kanału, z którego pochodzi.
 
 ---
 
@@ -84,7 +110,7 @@ temat → research → [Sonnet: weryfikacja] → plan → scenariusz → [Sonnet
 
 **Bez powtórzeń ujęć.** Hash percepcyjny łapie to samo zdjęcie z dwóch serwisów, model wizyjny odrzuca klipy z wtopionym tekstem albo z innej misji, a sąsiednie ogólne ujęcia są łączone zamiast się zapętlać.
 
-**Muzyka proceduralna, zero ryzyka praw autorskich.** Każdy film dostaje własny utwór syntezowany w NumPy z ziarna (tonacja, progresja, melodia, jeden z czterech stylów), ściszany pod lektorem kompresorem sidechain.
+**Licencjonowana muzyka, zmiksowana pod film.** Podkład to biblioteka utworów skomponowanych w ElevenLabs Music na licencji komercyjnej, ułożona inaczej dla każdego odcinka i sklejona płynnymi przejściami, ściszana pod lektorem kompresorem sidechain. W zapasie jest syntezator w NumPy, więc film nigdy nie wyjdzie bez muzyki.
 
 **Zbudowane pod serwer 4 GB.** Przenikania parami zamiast jednego wielkiego grafu filtrów, ograniczone wątki ffmpeg, zwalnianie modeli po użyciu, strażnik dysku i odcisk kodu w `/health`, który po każdym deployu potwierdza, która wersja działa.
 
@@ -101,7 +127,7 @@ Szczegóły etap po etapie: **[ARCHITECTURE.md](ARCHITECTURE.md)** (po angielsku
 | Automatyzacja | GitHub Actions (`repository_dispatch`, cron), lokalny worker na Windowsie, rezerwacja zadań przez REST |
 | Głos | ElevenLabs, zapas Gemini TTS, dopasowanie faster-whisper |
 | Wideo | ffmpeg, OpenCV, Pillow, renderer animacji z danych |
-| Audio | synteza w NumPy, kompresja sidechain, loudnorm |
+| Audio | biblioteka ElevenLabs Music, przejścia i kompresja sidechain w ffmpeg, loudnorm, zapasowa synteza w NumPy |
 | Źródła | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, YouTube Data API |
 | Publikacja | YouTube Data API v3 (wznawialny upload, planowanie, miniatury, napisy, playlisty) |
 | Powiadomienia | Telegram Bot API |
