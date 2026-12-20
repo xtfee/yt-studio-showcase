@@ -5,15 +5,16 @@ This document walks through how one episode is produced, stage by stage, and the
 ## The stage machine
 
 ```
-topic → outline → script → factcheck → metadata → voice → visuals → render → gates → upload
+topic → research → outline → script → factcheck → metadata → voice → visuals → render → gates → upload
 ```
 
 - An episode is a row in SQLite with a `stage`, a `status` and a JSON `data` blob. Each stage reads what it needs from `data`, writes its result back and moves the stage forward.
 - **Errors are typed.**
   - A quota or overload error means "come back later". It does not count as a failure.
   - A quality-gate failure rejects the topic and starts a new one.
+  - "Waiting for an agent" or "writing in the background" is the same kind of pause: the scheduler moves on and the next tick resumes.
   - Any other exception is retried. After 4 attempts the episode is marked failed and a Telegram alert goes out.
-- **Scheduling** picks the next free slot (Wed / Fri / Sun, 15:00 local time) and keeps a configurable buffer of finished videos in the queue. A new episode starts only when the buffer runs low.
+- **Scheduling** picks the next free slot (Wed / Sun, 15:00 local time) and keeps a configurable buffer of finished videos in the queue. A new episode starts only when the buffer runs low.
 - **Re-doing an episode** from any stage clears the data owned by that stage and everything after it. The old YouTube upload stays scheduled until the replacement has finished uploading.
 
 ## 1. Topic
@@ -23,34 +24,43 @@ topic → outline → script → factcheck → metadata → voice → visuals �
 3. Candidates too similar to past topics (embedding cosine) are dropped.
 4. The rest are scored by expected interest and by **footage availability**: real queries against NASA and Commons are run before committing to a topic.
 
-## 2. Outline and script
+## 2. Research
 
-- **Outline:** a narrative structure that differs from the last three episodes, 6-9 chapters, length derived from the target duration. Chapter titles follow explicit rules for natural Polish (with good and bad examples in the prompt).
-- **Script:** written chapter by chapter as "beats" (sentences with ids), which later carry timing and visuals.
+1. **First pass.** Gemini with Google Search grounding collects 30-40 facts, each with a source and a confidence level. If search is unavailable, Amazon Nova with web grounding or Wikipedia serves as the base.
+2. **Agent review.** The server publishes a research job. A Claude Sonnet agent (Claude Code, headless) claims it, checks the facts against primary sources (agency pages, papers, mission sites) with web search and page fetching, adds the current state of things and the story elements (people, failures, surprises), and posts the result back.
+3. **Deadlines, not hopes.** The review must arrive before *premiere − 36 h*. If no agent picks the job up, the episode continues with the first-pass research and a Telegram note says so.
+
+## 3. Outline and script
+
+- **Written by Kimi K3 on Amazon Bedrock**, with GLM-5 and then Gemini as fallbacks. A reasoning model needs 20-30 minutes for a full script, so writing runs in a background thread and stores its result; the shared scheduler keeps serving the other channel meanwhile.
+- **Outline:** one of six narrative structures, never one of the last three used, 6-9 chapters, length derived from the target duration. Chapter titles follow explicit rules for natural Polish (with good and bad examples in the prompt).
+- **Script:** written chapter by chapter as "beats" (sentences with ids), which later carry timing and visuals. The prompt asks for a story with tension and a payoff, not an encyclopedia entry, and only for facts present in the research.
+- **Editorial rules in code:** no dates or names in the first ~120 words, at most two names per film, comparisons the viewer can picture.
 - **Anti-template gate:** the script embedding is compared against all finished episodes. If it is too similar, the episode is rejected.
 
-## 3. Fact-check
+## 4. Fact-check
 
-1. Up to 40 checkable claims are extracted (numbers, dates, records, names, causes), each mapped to the beats it came from.
-2. Claims are verified in batches with Google Search grounding, or with Wikipedia when search is unavailable.
-3. Wrong claims are rewritten in the affected beats, and unsure claims are softened or removed.
-4. If the share of doubtful claims passes a threshold (stricter with Search than with Wikipedia), the topic is dropped.
+1. The finished script goes back to a Sonnet agent with the research it was written from.
+2. The agent checks every claim, recalculates every comparison and conversion, looks for orphaned pronouns and uncertainty stated as certainty, and returns minimal fixes addressed by beat id.
+3. Fixes are applied in place, with chapter count and beat lengths guarded, so the meaning cannot drift.
+4. **Fallback** (no agent before *premiere − 24 h*): the classic pass. Up to 40 claims are extracted and verified in batches with Google Search grounding or Wikipedia; wrong claims are rewritten, unsure ones softened, and a topic with too many doubtful claims is dropped.
 
-## 4. Metadata and proofreading
+## 5. Metadata and proofreading
 
 - The LLM writes the title, thumbnail text, description and tags.
 - A **proofreading pass** then fixes Polish grammar and naturalness in the title, thumbnail text, chapter titles and every beat.
+- **Numbers are spelled out** in words with correct Polish inflection before recording, so the narrator never guesses how to read "4,2 mln km". A replacement is accepted only if it has no digits left and a sane length.
 - Two safety checks guard the rewrite: the number of chapters must stay the same, and each rewritten beat must stay within 75-130% of its original length, so the meaning cannot drift.
 
-## 5. Voice
+## 6. Voice
 
 **Recording**
-- The script is synthesized in chunks of about 1,400 characters for natural intonation.
-- The voice is chosen by episode number from a rotation of three.
+- ElevenLabs is the main engine, with a rotation of narrator voices (one voice per film). Gemini TTS and Google Chirp are fallbacks.
+- The script is synthesized in chunks for natural intonation.
 - Chapter announcements ("Chapter two. *Title*.") are recorded separately, with short pauses around them. The chapter card stays on screen for the whole announcement.
 
 **Cleaning**
-- Gemini TTS sometimes appends a short burst of noise at the end of a chunk.
+- TTS engines sometimes append a short burst of noise at the end of a chunk.
 - Each chunk is trimmed to its first and last speech window.
 - Bursts in the middle are detected and muted. A burst is a frame with very flat spectrum and speech-level loudness, which separates it from sibilants.
 
@@ -60,9 +70,9 @@ topic → outline → script → factcheck → metadata → voice → visuals �
 
 **Cost**
 - Each chunk is cached on disk under a hash of its text and voice.
-- The free and paid keys produce identical audio, so if the free quota runs out mid-film, the paid key only records what is missing.
+- If a quota runs out mid-film, the next run only records what is missing.
 
-## 6. Visuals
+## 7. Visuals
 
 **Direction.** The LLM splits sentences into shots: 3-6 s in the hook, 5-14 s afterwards. Each shot gets an intent:
 - specific subject
@@ -86,12 +96,14 @@ topic → outline → script → factcheck → metadata → voice → visuals �
 
 **Strict mode.** If the vision model does not answer, the stage raises a quota error and waits. It never falls back to unchecked footage.
 
-## 7. Render
+## 8. Render
 
 **Segments**
 - One segment per shot at 1080p25.
 - Images get Ken Burns motion computed in OpenCV with sub-pixel interpolation, which avoids the jitter of ffmpeg's integer `zoompan`.
 - Segments are cached by a hash of their content, so re-renders only redo what changed.
+
+**Animations.** Shots that explain scale or motion are rendered from real data: orbits from published elements, size and distance ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland, 3D simulations. A hard cap on their share of screen time keeps the film footage-first.
 
 **Look**
 - Four on-screen frame styles (observatory, control room, archive, orbit), chosen by episode id.
@@ -110,7 +122,7 @@ music ── volume ── sidechaincompress ───────┘
 
 **Subtitles.** An SRT file is built from the aligned sentences and chapter titles.
 
-## 8. Music synthesis
+## 9. Music synthesis
 
 - Every film gets its own track, generated in NumPy from a seed (the episode id). The seed picks:
   - the key
@@ -123,9 +135,9 @@ music ── volume ── sidechaincompress ───────┘
   - **Crystal:** pads with a gentle plucked arpeggio that drifts in and out.
   - **Nebula:** a wordless choir-like timbre, an octave shimmer, occasional low gong strikes.
 - Each track is normalized to the same RMS, so the mix level is identical across styles.
-- A 16-minute track takes 12-50 s to generate and stays under about 650 MB of peak memory.
+- A 15-minute track takes 12-50 s to generate and stays under about 650 MB of peak memory.
 
-## 9. Thumbnail
+## 10. Thumbnail
 
 1. Candidates come from NASA and Commons searches for the specific subject, plus the best images from the film.
 2. A punchiness heuristic (contrast and saturation, with a penalty for white-background diagrams) narrows them to 10.
@@ -133,7 +145,7 @@ music ── volume ── sidechaincompress ───────┘
 4. The image edges are cropped (agencies put credits in the corners), and the subject is placed on the right, mirrored if needed.
 5. The text layout tries every split into 1-3 lines and keeps the one with the largest font that fits.
 
-## 10. Gates and upload
+## 11. Gates and upload
 
 **Gates** check:
 - duration against the narration (±1.5 s)
@@ -145,6 +157,31 @@ music ── volume ── sidechaincompress ───────┘
 - Resumable upload with `publishAt`, then the thumbnail and Polish captions.
 - The description contains the chapters (YouTube timestamps), the sources and photo credits.
 - If the process restarts mid-upload, it looks the video up instead of uploading a duplicate.
+
+## Agents on demand: PC and GitHub Actions
+
+Some work needs things a 4 GB VPS does not have: a Claude subscription, a residential IP (YouTube blocks datacenter downloads), or simply more time.
+
+```
+server ── job list (REST) ──┬── local worker on the owner's PC (Windows Task Scheduler)
+   │                        └── GitHub Actions runner (woken by repository_dispatch)
+   └── results (REST) ◄──── headless Claude Code agent: web search, page fetch, helper CLI
+```
+
+- **Claims.** A worker asks for jobs with `claim=pc` or `claim=gh`; a claimed job is hidden from the other side for 45 minutes, so the same work is never done twice.
+- **Wake-ups.** While a job waits, the server dispatches the workflow at most every 30 minutes. A weekly cron refreshes the topic ranking.
+- **Deadlines** come from the premiere time. When one passes, the pipeline continues with its own fallback and reports it.
+- **Platform limits are routed, not fought.** YouTube downloads happen only on the PC; Twitch works from GitHub too; the VPS only reads metadata.
+
+## Second channel: AEZAKMI
+
+The same engine runs a channel of Polish stories from the world of GTA, with its own stages:
+
+- **Topics by demand.** An agent gathers 12-15 candidates, measures demand on foreign YouTube through the Data API (views per day), checks Polish coverage and keeps topics where the channel has an advantage (new facts, fresher state, better footage, a missing angle). Score: demand 40, advantage 30, footage 20, freshness 10.
+- **Research** with Gemini + Google, then a Sonnet review that marks unverified claims as rumours and attributes media reports.
+- **Script** by Kimi K3 with clips described as *what should be visible*, *a search query or URL* and *the trigger word*.
+- **Media.** Clips come from YouTube and Twitch. For a Twitch VOD the worker downloads a low-resolution window around the timestamp (or around the most-clipped moments), samples frames, lets a vision model point at the exact second, then fetches that fragment in 1080p.
+- **Editing** puts footage literally under the sentence it illustrates, with a calm hook and no gratuitous effects.
 
 ## Operations
 

@@ -1,88 +1,94 @@
-# YT Studio: a self-running YouTube channel
+# YT Studio: self-running YouTube channels
 
-[![Watch on YouTube](https://img.shields.io/badge/YouTube-Horyzont%20Zdarze%C5%84-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@26horyzontzdarzen)
+[![Horyzont Zdarzeń on YouTube](https://img.shields.io/badge/YouTube-Horyzont%20Zdarze%C5%84-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@26horyzontzdarzen)
+[![AEZAKMI on YouTube](https://img.shields.io/badge/YouTube-AEZAKMI-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@4EZ4KMI)
 
-**An autonomous production pipeline that researches, writes, fact-checks, narrates, edits, scores and publishes 16-minute documentary videos about space, three times a week, with zero human input.**
+**A production system that runs YouTube channels end to end. It picks a topic, researches it on the web, writes a story-driven script, fact-checks every claim, records the narrator, finds and edits the footage, builds animations from real data, scores the film and publishes it on schedule. No human in the loop.**
 
-It runs **Horyzont Zdarzeń** ("Event Horizon"), a Polish-language popular-science channel about black holes, stars, planets and space missions. Every few minutes the service checks the YouTube upload queue. If the next slot is empty, it produces a new episode from scratch and schedules it.
+Two channels run on it:
+
+- **Horyzont Zdarzeń** ("Event Horizon"): Polish popular-science documentaries about space, 11–14 minutes, every Wednesday and Sunday.
+- **AEZAKMI**: Polish stories from the world of GTA (records, scandals, speedruns, history of the series), with gameplay and stream footage cut to the exact sentence.
 
 | | |
 |---|---|
 | ![Voyager thumbnail](docs/thumbnails/voyager.jpg) | ![TON 618 thumbnail](docs/thumbnails/ton-618.jpg) |
 
-> 🛠 **Status:** live in production, publishing Wed / Fri / Sun at 15:00 CET.
+> 🛠 **Status:** live in production. Every Horyzont episode is produced by the pipeline.
 >
-> ▶️ **Channel:** [youtube.com/@26horyzontzdarzen](https://www.youtube.com/@26horyzontzdarzen) (in Polish), every episode produced end-to-end by this pipeline
->
-> 🔒 **Closed-source.** The code is private. This repository is a technical case study.
+> 🔒 **Closed-source.** The code (~18,000 lines of Python) is private. This repository is a technical case study.
 >
 > 💬 Happy to walk through the code and architecture in an interview.
 
 ---
 
-## What it does
+## What makes it interesting
 
-- **Picks its own topics.** An LLM proposes ideas using the channel's past performance (views per day). Ideas too close to earlier episodes are rejected by embedding similarity, and so are topics without enough usable footage.
-- **Writes a script with a different shape every time.** Eight narrative structures (investigation, chronology, engineering teardown, myths vs facts, what-if, head-to-head, ranking, sense of scale), never one of the last three. An anti-template gate compares each script against previous ones.
-- **Fact-checks itself.** Up to 40 checkable claims are extracted and verified against Google Search or Wikipedia. Wrong claims get rewritten, and a topic with too many doubtful claims is dropped.
-- **Proofreads Polish.** Titles, chapter names and thumbnail text go through a dedicated language pass, so the narrator never reads something clumsy out loud.
-- **Narrates.** Gemini TTS with three rotating voices (one voice per film), spoken chapter announcements, automatic removal of TTS artifacts, and word-level timing from speech recognition.
-- **Directs and sources visuals.** Each sentence is split into 5-14 s shots. Footage comes from NASA (images and video), Wikimedia Commons, Pexels and Pixabay, is ranked against the sentence, and is picked by a vision model looking at the actual frames. No repeats, no clips with burned-in text or the wrong mission.
-- **Edits.** Smooth Ken Burns motion, four rotating on-screen frame styles, chapter cards, number cards timed to the exact word, crossfades, loudness normalization and subtitles.
-- **Scores the film.** Background music is **synthesized from scratch** for every episode (no licensing, no Content ID), in four rotating styles, and ducked automatically under the narrator.
-- **Designs the thumbnail and publishes.** A vision model picks the hero image, text is laid out for maximum size, and the video is uploaded with scheduled publishing, chapters, sources and subtitles.
+**Multi-model orchestration instead of one LLM.** Each job goes to the model that does it best, with automatic fallback down the chain:
+
+| Job | Model |
+|---|---|
+| First-pass research | Gemini with Google Search grounding (Wikipedia / Amazon Nova web grounding as fallback) |
+| Research verification and gap-filling | **Claude Sonnet** as an agent with web search and page fetching |
+| Outline, script, titles, proofreading | **Kimi K3** on **Amazon Bedrock** (GLM-5, then Gemini as fallback) |
+| Final fact-check of the finished script | **Claude Sonnet** (every claim, every comparison recalculated) |
+| Footage selection, "watching" video clips | Gemini vision on frame grids |
+| Narration | ElevenLabs, aligned to the script with faster-whisper |
+
+In a side-by-side comparison on the same topics, this hybrid beat the previous single-model pipeline on every axis: more narrative and less lecture-like, fresher facts (papers from the current year instead of textbook numbers), and everyday comparisons that are actually correct.
+
+**It works when the owner's computer is off.** The server is a small VPS, but some work needs a Claude subscription or a residential IP. The server publishes jobs through an API and wakes **GitHub Actions** with `repository_dispatch`. A headless Claude Code agent runs there, and a local worker runs on the owner's PC. Jobs are claimed, so the two never do the same work. Every job has a deadline derived from the premiere time, and the pipeline degrades gracefully if nobody picks it up.
+
+**It is a journalist, not a text generator.**
+- Every fact carries a source URL and a confidence level ("confirmed", "estimate", "disputed"). Disputed things are narrated as disputed.
+- The fact-checker recalculates every comparison ("faster than a car from Warsaw to Kraków in…") and fixes the ones that don't add up.
+- Hard editorial rules are enforced in code: no dates or names in the first minute, at most two names per film, no digits in narration (they are spelled out in correct Polish grammar before the voice is recorded).
+
+**It chooses topics by demand, not by guessing (AEZAKMI).** An agent collects candidates, measures demand abroad through the YouTube Data API (views per day, not just views), checks what Polish creators already made, and only keeps topics where the channel has an advantage: new facts, a fresher state of things, better footage or a missing angle. Each topic gets a score and the queue refills itself.
+
+**It finds the exact moment in a 40-hour stream.** For AEZAKMI the pipeline looks up Twitch VODs and clips through the Helix API, downloads a low-resolution window, samples frames and asks a vision model where the described moment happens. Only then does it fetch that fragment in 1080p.
+
+**Animations from real data.** Orbits, scale ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland and 3D simulations are rendered from real catalogues and published numbers, never "by eye". A hard cap keeps them an accent, so a film never turns into a slideshow.
+
+---
+
+## What one episode goes through
+
+```
+topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact-check] → metadata
+      → voice → visuals → render → quality gates → scheduled upload
+```
+
+- **Resumable stage machine.** Every stage persists its output in SQLite. A crash, redeploy, API limit or a job waiting for an agent just pauses the episode, and the next tick continues from that exact point.
+- **Long LLM work runs off the main loop.** Writing with a reasoning model takes 20–30 minutes, so it runs in a background thread. The shared scheduler (two channels, one container) never blocks.
+- **Typed errors.** "Wait" (quota, agent not done yet) never counts as a failure, quality-gate failures reject the topic, everything else is retried with Telegram alerts.
 
 | | |
 |---|---|
 | ![Frame style](docs/frames/frame-style-control.jpg) | ![Chapter card](docs/frames/chapter-card.jpg) |
 | *"Control room" frame style around an archive image* | *Chapter card, shown while the narrator reads the chapter title* |
 | ![Number card](docs/frames/number-card.jpg) | ![Archive frame style](docs/frames/frame-style-archive.jpg) |
-| *Number card, appearing on the exact word* | *"Archive" frame style with the chapter bar* |
+| *Number card, appearing on the exact spoken word* | *"Archive" frame style with the chapter bar* |
 
-🎧 **Music samples** (generated, with narrator, as heard in the videos): [bells](docs/audio/music-bells.mp3) · [pulsar](docs/audio/music-pulsar.mp3) · [crystal](docs/audio/music-crystal.mp3) · [nebula](docs/audio/music-nebula.mp3)
-
----
-
-## Architecture at a glance
-
-A single **Python / FastAPI** service in Docker, deployed with **Coolify** on a small VPS (2 vCPU, 4 GB RAM). State lives in **SQLite** on a persistent volume. A scheduler tick advances a **resumable stage machine**:
-
-```
-every 10 min: tick()
-  ├─ episode in progress?            → resume from the saved stage
-  └─ fewer than N videos scheduled?  → start a new episode for the next free slot
-
-topic → outline → script → factcheck → metadata → voice → visuals → render → gates → upload
-```
-
-Every stage persists its output, so a crash, redeploy or API limit just pauses the episode. The next tick picks it up exactly where it stopped, rendering included.
-
-See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full breakdown.
+🎧 **Music samples** (synthesized per episode, with narrator, as heard in the videos): [bells](docs/audio/music-bells.mp3) · [pulsar](docs/audio/music-pulsar.mp3) · [crystal](docs/audio/music-crystal.mp3) · [nebula](docs/audio/music-nebula.mp3)
 
 ---
 
 ## Engineering highlights
 
-**Quality over silent degradation.**
-When the vision model that picks footage is rate-limited, the easy fallback is to drop in generic stock clips. That quietly produced worse videos. The pipeline now treats a missing model answer as "wait and retry", never "use something worse". The schedule has a buffer, so waiting costs nothing, but a mediocre video costs viewers.
+**Quality over silent degradation.** When a model is rate-limited, the easy fallback is something worse (generic stock footage, unchecked facts). Here a missing answer means "wait and retry" until a deadline computed from the premiere, and only then a clearly reported fallback.
 
-**Timing to the spoken word, not to an estimate.**
-TTS output length is unpredictable, so proportional timing drifted by 5-10 seconds over a chapter. The narration is transcribed with faster-whisper and aligned back to the script with sequence matching, which gives exact sentence boundaries. Number cards are pinned to the moment the number is actually spoken.
+**Cost-aware routing.** Free tiers first, with per-model rotation and cooldowns. Writing runs on cloud credits, agent work on a flat-rate subscription, a prepaid key only as a backup with a spending monitor and alerts.
 
-**Cost-aware model routing.**
-Free-tier keys are used first, with model rotation and per-model cooldowns (daily vs per-minute limits are handled differently). A prepaid key is the fallback. TTS chunks are cached on disk, so a limit hit halfway through narration never pays for the same audio twice. Visual matching runs on a **local multilingual embedding model** instead of a paid API: no daily cap, no cost.
+**Timing to the spoken word.** The narration is transcribed with faster-whisper and aligned back to the script, so cuts, chapter cards and number cards land on the exact word.
 
-**No repeated shots.**
-Repetition was the most visible sign of automation. Candidates are deduplicated by perceptual hash (the same NASA image hosted on two sites is caught), the pool of "hero" shots is sized to the film's actual needs, and adjacent generic shots are merged into longer ones instead of cycling.
+**No repeated shots.** Perceptual hashing catches the same image hosted on two sites, a vision model rejects clips with burned-in text or the wrong mission, and adjacent generic shots are merged instead of cycling.
 
-**Procedural music, zero copyright risk.**
-Pads, drones, bell melodies, arpeggios and pulses are synthesized with NumPy. Each episode gets its own key, chord progression and melody from a seed, and ffmpeg's sidechain compressor ducks the music under the voice. It sits clearly below the narration but plays from first frame to last.
+**Procedural music, zero copyright risk.** Every film gets its own track synthesized in NumPy from a seed (key, progression, melody, one of four styles), ducked under the narrator with a sidechain compressor.
 
-**Built for a 4 GB server.**
-Transitions are rendered pairwise instead of in one giant filter graph, ffmpeg threads are capped, the speech model is freed after use, old renders are cleaned up automatically, and the music generator is chunked to keep peak memory low.
+**Built for a 4 GB server.** Pairwise transitions instead of one huge filter graph, capped ffmpeg threads, models freed after use, a disk guard, and a code fingerprint in `/health` to confirm which build is live after every deploy.
 
-**Safe re-renders.**
-Re-doing an episode keeps the old upload scheduled until the new one has finished uploading, so a publishing slot is never lost. A code-version fingerprint in `/health` confirms which build is running before anything is triggered.
+See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 
 ---
 
@@ -90,14 +96,14 @@ Re-doing an episode keeps the old upload scheduled until the new one has finishe
 
 | Layer | Choice |
 |---|---|
-| Service | Python 3.12, FastAPI, SQLite, Docker, Coolify |
-| LLM / vision / TTS | Google Gemini (text, vision, TTS), with model and key rotation |
-| Speech recognition | faster-whisper (word timestamps) |
-| Embeddings | fastembed, local multilingual MiniLM |
-| Video | ffmpeg, OpenCV (sub-pixel Ken Burns), Pillow (cards, frames, thumbnails) |
-| Audio | NumPy synthesis, ffmpeg sidechain compression, loudnorm |
-| Sources | NASA Image & Video Library, Wikimedia Commons, Pexels, Pixabay, Wikipedia |
-| Publishing | YouTube Data API v3 (resumable upload, scheduling, thumbnails, captions) |
+| Service | Python 3.12, FastAPI, SQLite, Docker, Coolify on a VPS |
+| LLMs | Claude Sonnet (Claude Code, headless agent), Kimi K3 and GLM-5 on Amazon Bedrock, Google Gemini, Amazon Nova |
+| Automation | GitHub Actions (`repository_dispatch`, cron), local Windows worker, job claiming via REST |
+| Voice | ElevenLabs, Gemini TTS fallback, faster-whisper alignment |
+| Video | ffmpeg, OpenCV, Pillow, data-driven animation renderer |
+| Audio | NumPy synthesis, sidechain compression, loudnorm |
+| Sources | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, YouTube Data API |
+| Publishing | YouTube Data API v3 (resumable upload, scheduling, thumbnails, captions, playlists) |
 | Notifications | Telegram Bot API |
 
 ---
@@ -110,4 +116,4 @@ Built by **Bartłomiej Dobranowski**, Computer Science student.
 - LinkedIn: [bartlomiej-dobranowski](https://www.linkedin.com/in/bartlomiej-dobranowski/)
 - Email: ecomdobranowski@gmail.com
 
-*The source code is private. This repository documents the architecture and decisions. I am glad to walk through the actual codebase live.*
+*Polish version: [README.pl.md](README.pl.md). The source code is private. I am glad to walk through the actual codebase live.*
