@@ -47,7 +47,7 @@ All three also get vertical Shorts, made automatically from every new film.
 | | |
 |---|---|
 | **26 of 37** | Horyzont episodes started since October that were finished and uploaded. The other 11 were stopped by quality gates (6) or bugs (5) |
-| **about 77 min** | median processing time of the last ten Horyzont episodes on a 2 vCPU server, 49 of them rendering. Writing is not included, because recent scripts were prepared in advance |
+| **about 77 min** | median processing time of the last ten Horyzont episodes on a 2 vCPU server, 49 of them rendering. Writing is not included: recent scripts were prepared in advance with Claude, and the automatic writer takes over in January 2027 |
 | **900–2,100** | images and clips considered for a single Horyzont film |
 | **about 1 h** | a complete Wyklipowane episode on a GitHub runner, from 140–210 candidate moments to the final cut |
 | **$1.50–2** | model cost of one AEZAKMI script; the rest runs mostly on free tiers and flat subscriptions |
@@ -104,9 +104,14 @@ All three also get vertical Shorts, made automatically from every new film.
 
 ## My role
 
-I started this project and run it in production. I decide what gets built and what ships, set the cost and quality limits, and have models compared on real data before switching. I also review the finished films: that is how the frozen picture and several other problems were found.
+I designed how the system works and I run it in production. The main architecture decisions are mine:
 
-I build with Claude Code, an AI coding agent that wrote most of the code to my requirements. The Horyzont scripts currently in the queue were prepared in advance with Claude; the automatic writer takes over when they run out in January 2027.
+- work runs on the server and GitHub, not on my computer, wherever possible
+- tasks are split between models so that no single limit stops the films
+- clips are judged in low resolution first, and only the chosen ones are downloaded in full
+- a model is replaced only after a comparison on real data
+
+I built it with Claude Code, which wrote most of the code to my requirements.
 
 The full source is private. I am glad to walk through it live.
 

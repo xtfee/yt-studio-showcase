@@ -47,7 +47,7 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 | | |
 |---|---|
 | **26 z 37** | rozpoczętych od października odcinków Horyzontu powstało i trafiło na YouTube. Pozostałe 11 zatrzymały bramki jakości (6) albo błędy (5) |
-| **ok. 77 min** | mediana czasu pracy nad ostatnimi dziesięcioma odcinkami Horyzontu na serwerze z 2 vCPU, z tego 49 min to render. Bez pisania, bo ostatnie scenariusze powstały wcześniej |
+| **ok. 77 min** | mediana czasu pracy nad ostatnimi dziesięcioma odcinkami Horyzontu na serwerze z 2 vCPU, z tego 49 min to render. Bez pisania: ostatnie scenariusze powstały wcześniej z pomocą Claude, a automat przejmuje je w styczniu 2027 |
 | **900–2100** | zdjęć i klipów branych pod uwagę przy jednym filmie Horyzontu |
 | **ok. 1 h** | cały odcinek Wyklipowanych na GitHubie, od 140–210 momentów do gotowego filmu |
 | **1,50–2 $** | koszt modeli przy jednym scenariuszu AEZAKMI; reszta działa głównie na darmowych limitach i stałych subskrypcjach |
@@ -104,9 +104,14 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 
 ## Moja rola
 
-To mój projekt i prowadzę go na produkcji. Decyduję, co powstaje i co wchodzi, wyznaczam granice kosztów i jakości, a zmiana modelu wymaga porównania na prawdziwych danych. Oglądam też gotowe filmy: tak wyszedł na jaw zamrożony obraz i kilka innych problemów.
+Zaprojektowałem, jak ten system działa, i prowadzę go na produkcji. Główne decyzje architektoniczne są moje:
 
-Pracuję z Claude Code, agentem AI, który napisał większość kodu według moich wymagań. Scenariusze Horyzontu, które są teraz w kolejce, powstały wcześniej z pomocą Claude; gdy skończą się w styczniu 2027, pisanie przejmie automat.
+- praca idzie na serwerze i GitHubie, a nie na moim komputerze, wszędzie, gdzie się da
+- zadania są podzielone między modele tak, żeby żaden limit nie zatrzymał filmów
+- klipy są najpierw oceniane w niskiej rozdzielczości, a w pełnej pobierane są tylko wybrane
+- model zmienia się dopiero po porównaniu na prawdziwych danych
+
+Zbudowałem go z Claude Code, który napisał większość kodu według moich wymagań.
 
 Pełny kod jest prywatny. Chętnie przejdę przez niego na żywo.
 
