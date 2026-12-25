@@ -148,7 +148,7 @@ Szczegóły etap po etapie: **[ARCHITECTURE.md](ARCHITECTURE.md)** (po angielsku
 
 | Miejsce | Rola |
 |---|---|
-| **VPS Hetzner** (2 vCPU, 4 GB RAM, Docker, zarządzany przez **Coolify**) | API, harmonogram, baza, render dwóch kanałów z lektorem, wysyłka filmów. Wdraża się sam po każdym pushu. Na tym samym serwerze stoi moja instancja **n8n** z innymi automatyzacjami, dlatego pamięć jest tak pilnowana |
+| **VPS Hetzner** (2 vCPU, 4 GB RAM, Docker, zarządzany przez **Coolify**) | API, harmonogram, baza, render dwóch kanałów z lektorem, wysyłka filmów. Wdraża się sam po każdym pushu. |
 | **GitHub Actions** | Bezgłowi agenci Claude Code do researchu i fact-checku, cotygodniowy ranking tematów (cron), materiały z Twitcha i całe odcinki Wyklipowanych, od zebrania klipów do gotowego renderu |
 | **Komputer z Windows** | Worker w tle uruchamiany przez Harmonogram zadań: materiały, których serwery nie pobiorą, i zadania agentów, gdy komputer jest włączony |
 | **Amazon Bedrock** | Kimi, GLM, Claude Haiku i Amazon Nova, wywoływane z uprawnieniami IAM i podpisem SigV4 |

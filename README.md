@@ -148,7 +148,7 @@ See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 
 | Place | Role |
 |---|---|
-| **Hetzner VPS** (2 vCPU, 4 GB RAM, Docker, managed with **Coolify**) | API, scheduler, database, rendering of the two narrated channels, uploads. Deploys automatically on every push. The box is shared with a self-hosted **n8n** instance that runs my other automation projects, which is why memory is budgeted so tightly |
+| **Hetzner VPS** (2 vCPU, 4 GB RAM, Docker, managed with **Coolify**) | API, scheduler, database, rendering of the two narrated channels, uploads. Deploys automatically on every push. |
 | **GitHub Actions** | Headless Claude Code agents for research and fact-checking, a weekly topic ranking (cron), Twitch footage, and complete Wyklipowane episodes from clip collection to the final render |
 | **Owner's Windows PC** | Background worker started by Windows Task Scheduler: footage the servers cannot fetch, plus agent jobs when the machine is on |
 | **Amazon Bedrock** | Kimi, GLM, Claude Haiku and Amazon Nova, called with IAM credentials and SigV4-signed requests |
