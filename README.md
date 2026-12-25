@@ -53,7 +53,7 @@ All three also get vertical Shorts, made automatically from every new film.
 | **$1.50–2** | model cost of one AEZAKMI script; the rest runs mostly on free tiers and flat subscriptions |
 | **~25,000 lines** | of Python, 230 commits since October 2026 |
 
-## What broke and what I changed
+## What broke and how it was fixed
 
 **Rendering killed the server.** One FFmpeg graph with twelve crossfade inputs ran out of memory on 4 GB. Crossfades are now rendered pair by pair and segments are cached, so the last two AEZAKMI renders peaked below 1 GB.
 
@@ -71,6 +71,7 @@ All three also get vertical Shorts, made automatically from every new film.
 - **Different models for different jobs.** Kimi K3 writes, Claude Sonnet checks facts with web search, Gemini and Claude Haiku look at images. Each has a fallback, and "no answer" means wait, not lower quality.
 - **Models change only on evidence.** Trimming the agent's context cut usage by 36–46% on 48 stream clips, with about 94% of decisions unchanged, so it shipped. GPT-6 Luna agreed with the current setup on 41 of 48 clips and returned 5 factual corrections where that setup had found 10, so it did not.
 - **A budget guard.** The system meters its own cloud spending, warns at one threshold and turns off the most expensive model at the next ([code](docs/CODE.md#budget-guard)).
+- **Tests built from real failures.** 47 automated tests run on every change, without network or model calls. To check them, 13 bugs, most of them from the project's history, were put back on purpose: the tests caught 12, and after one was strengthened, all 13 ([code](docs/CODE.md#a-test-built-from-a-real-failure)).
 - **Pictures that land on the word.** The narration is transcribed with faster-whisper and aligned back to the script, so cuts and number cards appear exactly when the word is spoken ([code](docs/CODE.md#aligning-the-narrator-to-the-script)).
 
 ## What it looks like
@@ -92,6 +93,7 @@ All three also get vertical Shorts, made automatically from every new film.
 |---|---|
 | Backend | Python 3.12, **FastAPI**, SQLite, REST |
 | Infrastructure | **Docker**, Coolify, Linux VPS (Hetzner), automatic deploy on push |
+| Testing | **pytest**, run by GitHub Actions on every code change |
 | Automation | **GitHub Actions** (`repository_dispatch`, cron, caching, artifacts, secrets), Windows Task Scheduler |
 | Cloud and models | **AWS** (Amazon Bedrock, IAM, signed requests): Kimi K3, GLM-5, Claude Haiku, Amazon Nova; **Google Gemini** |
 | Agents | **Claude Code**, headless, with web search and a custom lookup tool |
@@ -102,7 +104,9 @@ All three also get vertical Shorts, made automatically from every new film.
 
 ## My role
 
-I own the product, the architecture decisions and the quality bar, and I run the system in production: testing models side by side, diagnosing failures and deciding what ships. The code was written largely with Claude Code under my direction. The Horyzont scripts currently in the queue were prepared in advance with Claude; the automatic writer takes over when they run out in January 2027.
+I started this project and run it in production. I decide what gets built and what ships, set the cost and quality limits, and have models compared on real data before switching. I also review the finished films: that is how the frozen picture and several other problems were found.
+
+I build with Claude Code, an AI coding agent that wrote most of the code to my requirements. The Horyzont scripts currently in the queue were prepared in advance with Claude; the automatic writer takes over when they run out in January 2027.
 
 The full source is private. I am glad to walk through it live.
 

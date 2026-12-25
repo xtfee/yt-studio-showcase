@@ -124,6 +124,26 @@ def run(cmd, timeout, input=None, **kw):
                                            err.read().decode("utf-8", "replace"))
 ```
 
+## A test built from a real failure
+
+This test starts a process that starts its own child, lets the timeout expire and checks that the child has really stopped. It fails if only the parent is killed.
+
+```python
+def test_timeout_kills_child_processes_too(tmp_path):
+    beat = tmp_path / "beat.txt"
+    child = f"import time\nfor _ in range(300):\n    open({str(beat)!r}, 'a', encoding='utf-8').write('x'); time.sleep(.1)"
+    parent = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(60)"
+    t0 = time.time()
+    with pytest.raises(subprocess.TimeoutExpired):
+        proc.run([sys.executable, "-c", parent], timeout=3)
+    assert time.time() - t0 < 20
+    time.sleep(.5)
+    size = beat.stat().st_size
+    assert size > 0                                       # the child was really running
+    time.sleep(1)
+    assert beat.stat().st_size == size                    # and it is not running any more
+```
+
 ## Aligning the narrator to the script
 
 Speech recognition makes mistakes, but the script is known. The recognised words are matched against it, and the words that did not match get a time interpolated from their neighbours.

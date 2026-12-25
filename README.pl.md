@@ -53,7 +53,7 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 | **1,50–2 $** | koszt modeli przy jednym scenariuszu AEZAKMI; reszta działa głównie na darmowych limitach i stałych subskrypcjach |
 | **ok. 25 000 linii** | Pythona i 230 commitów od października 2026 |
 
-## Co się zepsuło i co zmieniłem
+## Co się zepsuło i jak zostało naprawione
 
 **Render zabijał serwer.** Jeden graf FFmpeg z dwunastoma przenikaniami nie mieścił się w 4 GB pamięci. Teraz przenikania powstają parami, a segmenty są zapamiętywane, więc dwa ostatnie rendery AEZAKMI zużyły w szczycie poniżej 1 GB.
 
@@ -71,6 +71,7 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 - **Różne modele do różnych zadań.** Kimi K3 pisze, Claude Sonnet sprawdza fakty w sieci, a Gemini i Claude Haiku oglądają obrazy. Każdy ma zapas, a brak odpowiedzi oznacza czekanie, nie gorszą jakość.
 - **Modele zmieniam tylko na podstawie testów.** Odchudzenie zapytań agenta zmniejszyło zużycie o 36–46% na 48 klipach, a około 94% decyzji się nie zmieniło, więc weszło. GPT-6 Luna zgodził się z obecnym układem przy 41 z 48 klipów i podał 5 poprawek faktów tam, gdzie ten układ znalazł 10, więc nie wszedł.
 - **Bezpiecznik budżetu.** System sam liczy wydatki w chmurze, przy pierwszym progu ostrzega, a przy drugim wyłącza najdroższy model ([kod](docs/CODE.md#budget-guard)).
+- **Testy z prawdziwych awarii.** 47 automatycznych testów uruchamia się przy każdej zmianie, bez sieci i bez modeli. Dla sprawdzenia celowo przywrócono 13 błędów, w większości z historii projektu: testy złapały 12, a po wzmocnieniu jednego wszystkie 13 ([kod](docs/CODE.md#a-test-built-from-a-real-failure)).
 - **Obraz trafia w słowo.** Lektor jest transkrybowany przez faster-whisper i dopasowany do scenariusza, więc cięcia i plansze z liczbami pojawiają się dokładnie na wypowiadanym słowie ([kod](docs/CODE.md#aligning-the-narrator-to-the-script)).
 
 ## Jak to wygląda
@@ -92,6 +93,7 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 |---|---|
 | Backend | Python 3.12, **FastAPI**, SQLite, REST |
 | Infrastruktura | **Docker**, Coolify, VPS z Linuksem (Hetzner), automatyczne wdrożenie po pushu |
+| Testy | **pytest**, uruchamiany przez GitHub Actions przy każdej zmianie w kodzie |
 | Automatyzacja | **GitHub Actions** (`repository_dispatch`, cron, cache, artefakty, sekrety), Harmonogram zadań Windows |
 | Chmura i modele | **AWS** (Amazon Bedrock, IAM, podpisywane zapytania): Kimi K3, GLM-5, Claude Haiku, Amazon Nova; **Google Gemini** |
 | Agenci | Bezgłowy **Claude Code** z wyszukiwarką i własnym narzędziem do sprawdzania danych |
@@ -102,7 +104,9 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 
 ## Moja rola
 
-Odpowiadam za produkt, decyzje architektoniczne i poziom jakości oraz prowadzę system na produkcji: porównuję modele, szukam przyczyn awarii i decyduję, co wchodzi. Kod powstał w większości z Claude Code pod moim kierunkiem. Scenariusze Horyzontu, które są teraz w kolejce, powstały wcześniej z pomocą Claude; gdy skończą się w styczniu 2027, pisanie przejmie automat.
+To mój projekt i prowadzę go na produkcji. Decyduję, co powstaje i co wchodzi, wyznaczam granice kosztów i jakości, a zmiana modelu wymaga porównania na prawdziwych danych. Oglądam też gotowe filmy: tak wyszedł na jaw zamrożony obraz i kilka innych problemów.
+
+Pracuję z Claude Code, agentem AI, który napisał większość kodu według moich wymagań. Scenariusze Horyzontu, które są teraz w kolejce, powstały wcześniej z pomocą Claude; gdy skończą się w styczniu 2027, pisanie przejmie automat.
 
 Pełny kod jest prywatny. Chętnie przejdę przez niego na żywo.
 
