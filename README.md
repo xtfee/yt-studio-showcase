@@ -71,7 +71,7 @@ All three also get vertical Shorts, made automatically from every new film.
 - **Different models for different jobs.** Kimi K3 writes, Claude Sonnet checks facts with web search, Gemini and Claude Haiku look at images. Each has a fallback, and "no answer" means wait, not lower quality.
 - **Models change only on evidence.** Trimming the agent's context cut usage by 36–46% on 48 stream clips, with about 94% of decisions unchanged, so it shipped. GPT-6 Luna agreed with the current setup on 41 of 48 clips and returned 5 factual corrections where that setup had found 10, so it did not.
 - **A budget guard.** The system meters its own cloud spending, warns at one threshold and turns off the most expensive model at the next ([code](docs/CODE.md#budget-guard)).
-- **Tests built from real failures.** 47 automated tests run on every change, without network or model calls. To check them, 13 bugs, most of them from the project's history, were put back on purpose: the tests caught 12, and after one was strengthened, all 13 ([code](docs/CODE.md#a-test-built-from-a-real-failure)).
+- **Tests built from real failures.** More than 50 automated tests run on every change, without network or model calls. To check them, 13 bugs, most of them from the project's history, were put back on purpose: the tests caught 12, and after one was strengthened, all 13 ([code](docs/CODE.md#a-test-built-from-a-real-failure)).
 - **Pictures that land on the word.** The narration is transcribed with faster-whisper and aligned back to the script, so cuts and number cards appear exactly when the word is spoken ([code](docs/CODE.md#aligning-the-narrator-to-the-script)).
 
 ## What it looks like

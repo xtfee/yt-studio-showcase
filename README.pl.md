@@ -71,7 +71,7 @@ Każdy kanał ma też pionowe shorty, robione automatycznie z każdego nowego fi
 - **Różne modele do różnych zadań.** Kimi K3 pisze, Claude Sonnet sprawdza fakty w sieci, a Gemini i Claude Haiku oglądają obrazy. Każdy ma zapas, a brak odpowiedzi oznacza czekanie, nie gorszą jakość.
 - **Modele zmieniam tylko na podstawie testów.** Odchudzenie zapytań agenta zmniejszyło zużycie o 36–46% na 48 klipach, a około 94% decyzji się nie zmieniło, więc weszło. GPT-6 Luna zgodził się z obecnym układem przy 41 z 48 klipów i podał 5 poprawek faktów tam, gdzie ten układ znalazł 10, więc nie wszedł.
 - **Bezpiecznik budżetu.** System sam liczy wydatki w chmurze, przy pierwszym progu ostrzega, a przy drugim wyłącza najdroższy model ([kod](docs/CODE.md#budget-guard)).
-- **Testy z prawdziwych awarii.** 47 automatycznych testów uruchamia się przy każdej zmianie, bez sieci i bez modeli. Dla sprawdzenia celowo przywrócono 13 błędów, w większości z historii projektu: testy złapały 12, a po wzmocnieniu jednego wszystkie 13 ([kod](docs/CODE.md#a-test-built-from-a-real-failure)).
+- **Testy z prawdziwych awarii.** Ponad 50 automatycznych testów uruchamia się przy każdej zmianie, bez sieci i bez modeli. Dla sprawdzenia celowo przywrócono 13 błędów, w większości z historii projektu: testy złapały 12, a po wzmocnieniu jednego wszystkie 13 ([kod](docs/CODE.md#a-test-built-from-a-real-failure)).
 - **Obraz trafia w słowo.** Lektor jest transkrybowany przez faster-whisper i dopasowany do scenariusza, więc cięcia i plansze z liczbami pojawiają się dokładnie na wypowiadanym słowie ([kod](docs/CODE.md#aligning-the-narrator-to-the-script)).
 
 ## Jak to wygląda
