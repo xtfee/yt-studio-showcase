@@ -2,21 +2,25 @@
 
 [![Horyzont Zdarzeń on YouTube](https://img.shields.io/badge/YouTube-Horyzont%20Zdarze%C5%84-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@26horyzontzdarzen)
 [![AEZAKMI on YouTube](https://img.shields.io/badge/YouTube-AEZAKMI-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@4EZ4KMI)
+[![Wyklipowane on YouTube](https://img.shields.io/badge/YouTube-Wyklipowane-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@wyklipowane)
 
-**A production system that runs YouTube channels end to end. It picks a topic, researches it on the web, writes a story-driven script, fact-checks every claim, records the narrator, finds and edits the footage, builds animations from real data, scores the film and publishes it on schedule. No human in the loop.**
+**A production system that runs YouTube channels end to end. It picks a topic, researches it on the web, writes a story-driven script, fact-checks every claim, records the narrator, finds and edits the footage, builds animations from real data, adds the music and publishes it on schedule. No human in the loop.**
 
-Two channels run on it:
+Three channels run on it:
 
 - **Horyzont Zdarzeń** ("Event Horizon"): Polish popular-science documentaries about space, 11–14 minutes, every Wednesday and Sunday.
-- **AEZAKMI**: Polish stories from the world of GTA (records, scandals, speedruns, history of the series), with gameplay and stream footage cut to the exact sentence.
+- **AEZAKMI**: Polish stories from the world of GTA (records, scandals, speedruns, history of the series), with gameplay and stream footage cut to the exact sentence, every Tuesday and Saturday.
+- **Wyklipowane** ("Clipped"): 8–15 minute compilations of the funniest and most impressive moments from Polish streams, every day or every other day, with a weekly best-of on Sundays.
+
+All three also publish vertical Shorts, made automatically from every new film.
 
 | | |
 |---|---|
 | ![Voyager thumbnail](docs/thumbnails/voyager.jpg) | ![TON 618 thumbnail](docs/thumbnails/ton-618.jpg) |
 
-> 🛠 **Status:** live in production. Every Horyzont episode is produced by the pipeline.
+> 🛠 **Status:** live in production, all three channels publish on schedule. The Horyzont scripts currently in the queue were prepared in advance with Claude; once they run out in January 2027, the automatic writer described below takes over.
 >
-> 🔒 **Closed-source.** The code (~18,000 lines of Python) is private. This repository is a technical case study.
+> 🔒 **Closed-source.** The code (~25,000 lines of Python) is private. This repository is a technical case study.
 >
 > 💬 Happy to walk through the code and architecture in an interview.
 
@@ -30,9 +34,10 @@ Two channels run on it:
 |---|---|
 | First-pass research | Gemini with Google Search grounding (Wikipedia / Amazon Nova web grounding as fallback) |
 | Research verification and gap-filling | **Claude Sonnet** as an agent with web search and page fetching |
-| Outline, script, titles, proofreading | **Kimi K3** on **Amazon Bedrock** (GLM-5, then Gemini as fallback) |
+| Outline, script, Shorts selection | **Kimi K3** on **Amazon Bedrock** (GLM-5 or Gemini as fallback) |
 | Final fact-check of the finished script | **Claude Sonnet** (every claim, every comparison recalculated) |
-| Footage selection, "watching" video clips | Gemini vision on frame grids |
+| Footage selection, "watching" video clips | Gemini vision on frame grids (Claude Haiku on Bedrock as fallback) |
+| Judging stream clips | Claude Haiku as a sieve, then **Claude Sonnet** for the final choice and order |
 | Narration | ElevenLabs, aligned to the script with faster-whisper |
 
 In a side-by-side comparison on the same topics, this hybrid beat the previous single-model pipeline on every axis: more narrative and less lecture-like, fresher facts (papers from the current year instead of textbook numbers), and everyday comparisons that are actually correct.
@@ -48,11 +53,20 @@ In a side-by-side comparison on the same topics, this hybrid beat the previous s
 
 **It finds the exact moment in a 40-hour stream.** For AEZAKMI the pipeline looks up Twitch VODs and clips through the Helix API, downloads a low-resolution window, samples frames and asks a vision model where the described moment happens. Only then does it fetch that fragment in 1080p.
 
+**It has a sense of humour, within reason (Wyklipowane).** The first episodes started from 140–210 candidates each, and about 20 scored well enough to be used.
+- Twitch clips come from the official API. Kick has no clip API, so the pipeline finds moments itself: spikes in chat activity, and loudness peaks where there is no chat data.
+- Haiku looks at a grid of frames with the transcript and throws out the obvious misses. Sonnet reviews the rest, sets the exact in and out points and orders the episode.
+- Sponsor banners burned into the stream are located, double-checked so that chat and gameplay stay visible, and blurred.
+- The camera zooms in on the streamer's face only for a reaction, and only after the viewer has seen what caused it.
+- Every streamer is credited on screen and in the description, and can be excluded with one request.
+
+**It cuts its own Shorts.** A model reads the finished film with the narrator's timestamps, looks for a punchline and builds a story of under a minute around it. Weak candidates are dropped, so a film may yield five Shorts or one. Captions follow the narration word by word. On premiere day one Short goes out early as a teaser.
+
 **Animations from real data.** Orbits, scale ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland and 3D simulations are rendered from real catalogues and published numbers, never "by eye". A hard cap keeps them an accent, so a film never turns into a slideshow.
 
 ---
 
-## What one episode goes through
+## What one narrated episode goes through
 
 ```
 topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact-check] → metadata
@@ -60,7 +74,7 @@ topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact
 ```
 
 - **Resumable stage machine.** Every stage persists its output in SQLite. A crash, redeploy, API limit or a job waiting for an agent just pauses the episode, and the next tick continues from that exact point.
-- **Long LLM work runs off the main loop.** Writing with a reasoning model takes 20–30 minutes, so it runs in a background thread. The shared scheduler (two channels, one container) never blocks.
+- **Long LLM work runs off the main loop.** Writing with a reasoning model takes 20–30 minutes, so it runs in a background thread. The shared scheduler never blocks.
 - **Typed errors.** "Wait" (quota, agent not done yet) never counts as a failure, quality-gate failures reject the topic, everything else is retried with Telegram alerts.
 
 ### Horyzont Zdarzeń: on-screen look
@@ -98,13 +112,23 @@ topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact
 
 Every clip carries a credit tag of the channel it comes from.
 
+### Wyklipowane and Shorts
+
+![Wyklipowane channel banner](docs/wyklipowane/banner.jpg)
+
+![Four frames from Shorts](docs/shorts/shorts.jpg)
+
+*Shorts cut automatically from Horyzont Zdarzeń (left) and AEZAKMI (right)*
+
 ---
 
 ## Engineering highlights
 
 **Quality over silent degradation.** When a model is rate-limited, the easy fallback is something worse (generic stock footage, unchecked facts). Here a missing answer means "wait and retry" until a deadline computed from the premiere, and only then a clearly reported fallback.
 
-**Cost-aware routing.** Free tiers first, with per-model rotation and cooldowns. Writing runs on cloud credits, agent work on a flat-rate subscription, a prepaid key only as a backup with a spending monitor and alerts.
+**Cost-aware routing.** Free tiers first, with per-model rotation and cooldowns. Writing runs on cloud credits, agent work on a flat-rate subscription. A monthly budget guard warns first, then switches the most expensive model off before the account limit can stop everything.
+
+**Models are changed on evidence.** Every switch is tested on real production data first. Trimming the agent's context cut usage by 36–46% on 48 stream clips while about 94% of the decisions stayed the same and the rest were mostly borderline clips, so it shipped. A trial of GPT-6 Luna agreed with the current setup on 41 of 48 clips and returned 5 factual corrections where the current setup had found 10, so it did not.
 
 **Timing to the spoken word.** The narration is transcribed with faster-whisper and aligned back to the script, so cuts, chapter cards and number cards land on the exact word.
 
@@ -123,12 +147,12 @@ See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 | Layer | Choice |
 |---|---|
 | Service | Python 3.12, FastAPI, SQLite, Docker, Coolify on a VPS |
-| LLMs | Claude Sonnet (Claude Code, headless agent), Kimi K3 and GLM-5 on Amazon Bedrock, Google Gemini, Amazon Nova |
-| Automation | GitHub Actions (`repository_dispatch`, cron), local Windows worker, job claiming via REST |
-| Voice | ElevenLabs, Gemini TTS fallback, faster-whisper alignment |
+| LLMs | Claude Sonnet (Claude Code, headless agent), Claude Haiku, Kimi K3 and GLM-5 on Amazon Bedrock, Google Gemini, Amazon Nova |
+| Automation | GitHub Actions (`repository_dispatch`, cron, full renders), local Windows worker, job claiming via REST |
+| Voice | ElevenLabs (one fixed narrator per channel), faster-whisper alignment |
 | Video | ffmpeg, OpenCV, Pillow, data-driven animation renderer |
 | Audio | ElevenLabs Music library, ffmpeg crossfades and sidechain compression, loudnorm, NumPy synth fallback |
-| Sources | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, YouTube Data API |
+| Sources | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, Kick API, YouTube Data API |
 | Publishing | YouTube Data API v3 (resumable upload, scheduling, thumbnails, captions, playlists) |
 | Notifications | Telegram Bot API |
 

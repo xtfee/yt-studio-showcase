@@ -1,6 +1,6 @@
 # Architecture
 
-This document walks through how one episode is produced, stage by stage, and the decisions behind each step.
+This document walks through how one episode is produced, stage by stage, and the decisions behind each step. Sections 1–11 follow **Horyzont Zdarzeń**, the first channel. [AEZAKMI](#second-channel-aezakmi), [Wyklipowane](#third-channel-wyklipowane) and [Shorts](#shorts) build on the same parts and are described further down.
 
 ## The stage machine
 
@@ -32,6 +32,7 @@ topic → research → outline → script → factcheck → metadata → voice �
 
 ## 3. Outline and script
 
+- **Topic packages.** The queue can also hold a finished script with its facts, prepared in advance. Such an episode skips straight to production.
 - **Written by Kimi K3 on Amazon Bedrock**, with GLM-5 and then Gemini as fallbacks. A reasoning model needs 20-30 minutes for a full script, so writing runs in a background thread and stores its result; the shared scheduler keeps serving the other channel meanwhile.
 - **Outline:** one of six narrative structures, never one of the last three used, 6-9 chapters, length derived from the target duration. Chapter titles follow explicit rules for natural Polish (with good and bad examples in the prompt).
 - **Script:** written chapter by chapter as "beats" (sentences with ids), which later carry timing and visuals. The prompt asks for a story with tension and a payoff, not an encyclopedia entry, and only for facts present in the research.
@@ -55,7 +56,7 @@ topic → research → outline → script → factcheck → metadata → voice �
 ## 6. Voice
 
 **Recording**
-- ElevenLabs is the main engine, with a rotation of narrator voices (one voice per film). Gemini TTS and Google Chirp are fallbacks.
+- ElevenLabs is the engine, with one fixed narrator per channel, so viewers recognise the voice. When credits run out the film waits instead of switching to a different voice.
 - The script is synthesized in chunks for natural intonation.
 - Chapter announcements ("Chapter two. *Title*.") are recorded separately, with short pauses around them. The chapter card stays on screen for the whole announcement.
 
@@ -94,7 +95,7 @@ topic → research → outline → script → factcheck → metadata → voice �
 - Perceptual hashing (dHash) removes duplicates across sources.
 - Adjacent generic shots are merged into longer ones.
 
-**Strict mode.** If the vision model does not answer, the stage raises a quota error and waits. It never falls back to unchecked footage.
+**Strict mode.** If Gemini does not answer, Claude Haiku on Bedrock looks at the same images. If neither answers, the stage raises a quota error and waits. It never falls back to unchecked footage.
 
 ## 8. Render
 
@@ -167,6 +168,7 @@ server ── job list (REST) ──┬── local worker on the owner's PC (Wi
 - **Claims.** A worker asks for jobs with `claim=pc` or `claim=gh`; a claimed job is hidden from the other side for 45 minutes, so the same work is never done twice.
 - **Wake-ups.** While a job waits, the server dispatches the workflow at most every 30 minutes. A weekly cron refreshes the topic ranking.
 - **Deadlines** come from the premiere time. When one passes, the pipeline continues with its own fallback and reports it.
+- **Whole episodes too.** Wyklipowane is built entirely on a GitHub runner (about an hour per episode), so its renders never compete with the other channels for the VPS. The runner holds no cloud keys: it asks the server to look at frames.
 - **Platform limits are routed, not fought.** YouTube downloads happen only on the PC; Twitch works from GitHub too; the VPS only reads metadata.
 
 ## Second channel: AEZAKMI
@@ -179,7 +181,32 @@ The same engine runs a channel of Polish stories from the world of GTA, with its
 - **Media.** Clips come from YouTube and Twitch. For a Twitch VOD the worker downloads a low-resolution window around the timestamp (or around the most-clipped moments), samples frames, lets a vision model point at the exact second, then fetches that fragment in 1080p.
 - **Editing** puts footage literally under the sentence it illustrates, with a calm hook and no gratuitous effects.
 
+## Third channel: Wyklipowane
+
+Compilations of moments from Polish streams, with no narrator. The work is not writing but choosing.
+
+```
+collect → sieve (Haiku) → judge (Sonnet) → order and title → ads and zooms → render → thumbnail → upload → Shorts
+```
+
+- **Freshness.** Each episode starts collecting where the previous one stopped, and moments already used are excluded. Sundays look back over the whole week.
+- **Collecting.** Twitch clips come from the Helix API. For Kick, chat activity arrives through signed webhooks; only message counts per ten seconds are stored, never the text or the authors. Channels without chat data are scanned for loudness peaks relative to their own level.
+- **Judging.** Haiku sees a grid of frames and the transcript of every candidate in low resolution. Sonnet scores the survivors again, sets the cut points and orders the episode, and only the chosen clips are fetched in 1080p. Gambling, politics and adult content are rejected.
+- **Sponsor banners.** Sonnet marks the ads on frames from across the clip, then reviews its own boxes in a second pass, because blurring chat or gameplay is worse than a loose edge. A clip that cannot be checked, or is mostly ads, is dropped.
+- **Zooms.** Zero to two per clip, on a reaction, after its cause has been visible. With several webcams on screen there are none, because the wrong face is worse than no zoom.
+- **Safety.** A rejected or removed video stops all further publishing until a human resumes it.
+
+## Shorts
+
+- **Choosing.** The model gets the finished film as numbered sentences with timestamps, finds a punchline and trims the story around it. It may drop sentences but not rewrite them. Anything below the score threshold is skipped.
+- **Horyzont** Shorts are cut from the finished film: the vertical crop follows the brightest object, cards and animations are placed on a blurred background.
+- **AEZAKMI** Shorts are rendered again from the source clips in 1080×1920, reusing the on-screen cards of the film.
+- **Wyklipowane** Shorts pick one of several layouts (webcam over gameplay, face close-up, wide frame) depending on what is on screen.
+- **Schedule.** One Short a day per channel at 18:00, plus a teaser before a premiere. A Short that YouTube fails to process is rebuilt for the same slot.
+
 ## Operations
+
+- **Budget guard.** Cloud spending is metered per month. A first threshold sends a warning, the second turns the most expensive model off and hands the writing to a cheaper one.
 
 - `/health` exposes a fingerprint of the running code, so after a deploy it is clear whether the new container is live before anything is triggered.
 - Manual controls:
@@ -193,6 +220,6 @@ The same engine runs a channel of Polish stories from the world of GTA, with its
   - new episode started
   - uploaded
   - rejected or failed
-  - out of credits on the paid key
+  - cloud budget warning
 - A disk guard and automatic cleanup keep only the latest renders.
 - Local development runs in **dry-run mode**: fake LLM and silent narrator, with real footage, real music and a real render, no API cost.
