@@ -95,7 +95,7 @@ temat → research → [Sonnet: weryfikacja] → plan → scenariusz → [Sonnet
 | ![W głąb Jowisza](docs/animations/jupiter-descent.jpg) | ![Wysokości](docs/animations/heights.jpg) |
 | *W głąb Jowisza, z pomiarów sondy Galileo (NASA PDS)* | *Przekroje Everestu, Maxwell Montes i Olympus Mons w prawdziwej skali (dane DEM)* |
 | ![Masa Układu Słonecznego](docs/animations/mass-share.jpg) | ![Zderzenie galaktyk](docs/animations/galaxy-merger.jpg) |
-| *Gdzie jest masa Układu Słonecznego (NASA)* | *Zderzenie Drogi Mlecznej z Andromedą, symulacja N-ciał* |
+| *Gdzie jest masa Układu Słonecznego (NASA)* | *Zderzenie Drogi Mlecznej z Andromedą, uproszczona symulacja grawitacji (cząstki testowe, metoda Toomre'a)* |
 | ![Przyszłość Słońca](docs/animations/sun-future.jpg) | ![Spojrzenie wstecz](docs/animations/lookback.jpg) |
 | *Przyszłość Słońca z modelu ewolucji gwiazd (MIST)* | *Spojrzenie wstecz: jak wyglądała Ziemia, gdy wyruszyło światło* |
 
@@ -144,17 +144,34 @@ Szczegóły etap po etapie: **[ARCHITECTURE.md](ARCHITECTURE.md)** (po angielsku
 
 ## Technologie
 
-| Warstwa | Wybór |
+### Gdzie to działa
+
+| Miejsce | Rola |
 |---|---|
-| Usługa | Python 3.12, FastAPI, SQLite, Docker, Coolify na VPS |
-| LLM | Claude Sonnet (Claude Code, agent bezgłowy), Claude Haiku, Kimi K3 i GLM-5 na Amazon Bedrock, Google Gemini, Amazon Nova |
-| Automatyzacja | GitHub Actions (`repository_dispatch`, cron, całe rendery), lokalny worker na Windowsie, rezerwacja zadań przez REST |
-| Głos | ElevenLabs (jeden stały lektor na kanał), dopasowanie faster-whisper |
-| Wideo | ffmpeg, OpenCV, Pillow, renderer animacji z danych |
-| Audio | biblioteka ElevenLabs Music, przejścia i kompresja sidechain w ffmpeg, loudnorm, zapasowa synteza w NumPy |
-| Źródła | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, Kick API, YouTube Data API |
-| Publikacja | YouTube Data API v3 (wznawialny upload, planowanie, miniatury, napisy, playlisty) |
-| Powiadomienia | Telegram Bot API |
+| **VPS Hetzner** (2 vCPU, 4 GB RAM, Docker, zarządzany przez **Coolify**) | API, harmonogram, baza, render dwóch kanałów z lektorem, wysyłka filmów. Wdraża się sam po każdym pushu. Na tym samym serwerze stoi moja instancja **n8n** z innymi automatyzacjami, dlatego pamięć jest tak pilnowana |
+| **GitHub Actions** | Bezgłowi agenci Claude Code do researchu i fact-checku, cotygodniowy ranking tematów (cron), materiały z Twitcha i całe odcinki Wyklipowanych, od zebrania klipów do gotowego renderu |
+| **Komputer z Windows** | Worker w tle uruchamiany przez Harmonogram zadań: materiały, których serwery nie pobiorą, i zadania agentów, gdy komputer jest włączony |
+| **Amazon Bedrock** | Kimi, GLM, Claude Haiku i Amazon Nova, wywoływane z uprawnieniami IAM i podpisem SigV4 |
+
+### Z czego jest zbudowane
+
+| Obszar | Technologie |
+|---|---|
+| Backend | Python 3.12, **FastAPI**, Uvicorn, **SQLite**, REST API z autoryzacją kluczem, wątki w tle i pule wątków |
+| Infrastruktura | **Docker**, **Coolify**, Linux (Hetzner), endpoint stanu z odciskiem wersji |
+| CI i automatyzacja | **GitHub Actions**: `repository_dispatch`, `workflow_dispatch`, cron, grupy współbieżności, cache zależności i modeli, artefakty, szyfrowane sekrety; Harmonogram zadań Windows |
+| Agenci AI | Bezgłowy **Claude Code** (Claude Sonnet) z wyszukiwarką, czytaniem stron i własnym narzędziem CLI; wyniki jako JSON |
+| Modele językowe | **Kimi K3 / K3.1**, **GLM-5**, **Claude Haiku**, **Amazon Nova** (wyszukiwanie w sieci, klatki wideo), **Google Gemini** (wyszukiwarka Google, obraz) |
+| Mowa | Lektor **ElevenLabs**, **faster-whisper** (base do dopasowania, small i large-v3 do transkrypcji streamów i napisów), dopasowanie do scenariusza przez `difflib` |
+| Embeddingi | fastembed z lokalnym wielojęzycznym modelem MiniLM: dopasowanie materiału do zdań |
+| Wideo | **FFmpeg** (x264, grafy filtrów, przenikania, interpolacja ruchu), **yt-dlp**, **OpenCV** (ruch kamery, perspektywa, inpainting, wykrywanie twarzy), **Pillow** i **NumPy** do plansz rysowanych klatka po klatce |
+| 3D i animacje danych | Własny renderer cząstek 3D w NumPy, uproszczona symulacja grawitacji zderzenia galaktyk, orbity liczone przez SGP4 |
+| Audio | ElevenLabs Music i efekty dźwiękowe, kompresja sidechain, normalizacja głośności, zapasowy syntezator w NumPy |
+| Publikacja | **YouTube Data API v3** z OAuth 2.0: wznawialny upload, planowanie, miniatury, napisy, playlisty, komentarze, kontrola przetwarzania i statystyki wyświetleń |
+| Platformy streamingowe | **Twitch Helix API**, **Kick API** z webhookami sprawdzanymi podpisem RSA |
+| Materiały | NASA Image and Video Library, ESA/Hubble, ESA/Webb, ESO, Wikimedia Commons, Pexels, Pixabay |
+| Dane naukowe | NASA/JPL Horizons, NASA GIBS, CelesTrak, Earth Impact Effects Program, Copernicus DEM, Yale Bright Star Catalog, modele gwiazd MIST, pomiary sondy Galileo (NASA PDS), Wikidata |
+| Monitoring | **Telegram Bot API** (osobny bot na kanał), liczniki zużycia i kosztów płatnych usług, strażnicy dysku i pamięci |
 
 ---
 

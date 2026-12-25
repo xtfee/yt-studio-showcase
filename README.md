@@ -95,7 +95,7 @@ topic → research → [Sonnet: verify] → outline → script → [Sonnet: fact
 | ![Descent into Jupiter](docs/animations/jupiter-descent.jpg) | ![Heights](docs/animations/heights.jpg) |
 | *Descent into Jupiter, from the Galileo probe's measurements (NASA PDS)* | *True-scale cross-sections of Everest, Maxwell Montes and Olympus Mons (DEM data)* |
 | ![Mass of the Solar System](docs/animations/mass-share.jpg) | ![Galaxy merger](docs/animations/galaxy-merger.jpg) |
-| *Where the Solar System's mass is (NASA fact sheets)* | *Milky Way and Andromeda merger, an N-body simulation* |
+| *Where the Solar System's mass is (NASA fact sheets)* | *Milky Way and Andromeda merger, a simplified gravity simulation (Toomre-style test particles)* |
 | ![Future of the Sun](docs/animations/sun-future.jpg) | ![Lookback](docs/animations/lookback.jpg) |
 | *The Sun's future from a stellar evolution model (MIST)* | *Light-travel lookback: what Earth looked like when the light left* |
 
@@ -144,17 +144,34 @@ See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 
 ## Tech stack
 
-| Layer | Choice |
+### Where it runs
+
+| Place | Role |
 |---|---|
-| Service | Python 3.12, FastAPI, SQLite, Docker, Coolify on a VPS |
-| LLMs | Claude Sonnet (Claude Code, headless agent), Claude Haiku, Kimi K3 and GLM-5 on Amazon Bedrock, Google Gemini, Amazon Nova |
-| Automation | GitHub Actions (`repository_dispatch`, cron, full renders), local Windows worker, job claiming via REST |
-| Voice | ElevenLabs (one fixed narrator per channel), faster-whisper alignment |
-| Video | ffmpeg, OpenCV, Pillow, data-driven animation renderer |
-| Audio | ElevenLabs Music library, ffmpeg crossfades and sidechain compression, loudnorm, NumPy synth fallback |
-| Sources | NASA, ESA, Wikimedia Commons, Pexels, Pixabay, Twitch Helix API, Kick API, YouTube Data API |
-| Publishing | YouTube Data API v3 (resumable upload, scheduling, thumbnails, captions, playlists) |
-| Notifications | Telegram Bot API |
+| **Hetzner VPS** (2 vCPU, 4 GB RAM, Docker, managed with **Coolify**) | API, scheduler, database, rendering of the two narrated channels, uploads. Deploys automatically on every push. The box is shared with a self-hosted **n8n** instance that runs my other automation projects, which is why memory is budgeted so tightly |
+| **GitHub Actions** | Headless Claude Code agents for research and fact-checking, a weekly topic ranking (cron), Twitch footage, and complete Wyklipowane episodes from clip collection to the final render |
+| **Owner's Windows PC** | Background worker started by Windows Task Scheduler: footage the servers cannot fetch, plus agent jobs when the machine is on |
+| **Amazon Bedrock** | Kimi, GLM, Claude Haiku and Amazon Nova, called with IAM credentials and SigV4-signed requests |
+
+### What it is built with
+
+| Area | Technologies |
+|---|---|
+| Backend | Python 3.12, **FastAPI**, Uvicorn, **SQLite**, REST API with key authentication, background threads and thread pools |
+| Infrastructure | **Docker**, **Coolify**, Linux (Hetzner), health endpoint with a build fingerprint |
+| CI and automation | **GitHub Actions**: `repository_dispatch`, `workflow_dispatch`, cron, concurrency groups, dependency and model caching, build artifacts, encrypted secrets; Windows Task Scheduler |
+| AI agents | **Claude Code** headless (Claude Sonnet) with web search, page fetching and a custom lookup CLI; structured JSON results |
+| Language models | **Kimi K3 / K3.1**, **GLM-5**, **Claude Haiku**, **Amazon Nova** (web grounding, video frames), **Google Gemini** (search grounding, vision) |
+| Speech | **ElevenLabs** narration, **faster-whisper** (base for alignment, small and large-v3 for stream transcripts and captions), `difflib` alignment to the script |
+| Embeddings | fastembed with a local multilingual MiniLM model: matching footage to sentences |
+| Video | **FFmpeg** (x264, filter graphs, crossfades, motion interpolation), **yt-dlp**, **OpenCV** (camera motion, perspective, inpainting, face detection), **Pillow** and **NumPy** for frame-by-frame cards |
+| 3D and data animations | Custom NumPy 3D particle renderer, simplified galaxy-merger gravity simulation, SGP4 orbit propagation |
+| Audio | ElevenLabs Music and sound effects, sidechain compression, loudness normalisation, NumPy synthesizer as a fallback |
+| Publishing | **YouTube Data API v3** with OAuth 2.0: resumable uploads, scheduling, thumbnails, captions, playlists, comments, processing checks and view statistics |
+| Stream platforms | **Twitch Helix API**, **Kick API** with webhooks verified by RSA signature |
+| Footage | NASA Image and Video Library, ESA/Hubble, ESA/Webb, ESO, Wikimedia Commons, Pexels, Pixabay |
+| Scientific data | NASA/JPL Horizons, NASA GIBS, CelesTrak, Earth Impact Effects Program, Copernicus DEM, Yale Bright Star Catalog, MIST stellar models, Galileo probe data (NASA PDS), Wikidata |
+| Monitoring | **Telegram Bot API** (a bot per channel), usage and cost meters for every paid service, disk and memory guards |
 
 ---
 
