@@ -34,7 +34,7 @@ Wszystkie trzy publikują też pionowe shorty, robione automatycznie z każdego 
 |---|---|
 | Pierwszy research | Gemini z wyszukiwarką Google (zapas: Amazon Nova z web groundingiem / Wikipedia) |
 | Weryfikacja i uzupełnienie researchu | **Claude Sonnet** jako agent z wyszukiwarką i czytaniem stron |
-| Plan, scenariusz, wybór shortów | **Kimi K3** na **Amazon Bedrock** (zapas: GLM-5 albo Gemini) |
+| Plan, scenariusz, wybór shortów | **Kimi K3** na **Amazon Bedrock** (AWS), zapas: GLM-5 albo Gemini |
 | Końcowy fact-check gotowego tekstu | **Claude Sonnet** (każde twierdzenie, każde porównanie przeliczone) |
 | Dobór materiału, „oglądanie” klipów | Gemini vision na siatkach klatek (zapas: Claude Haiku na Bedrocku) |
 | Ocena klipów ze streamów | Claude Haiku jako sito, potem **Claude Sonnet** wybiera i układa |
@@ -151,7 +151,7 @@ Szczegóły etap po etapie: **[ARCHITECTURE.md](ARCHITECTURE.md)** (po angielsku
 | **VPS Hetzner** (2 vCPU, 4 GB RAM, Docker, zarządzany przez **Coolify**) | API, harmonogram, baza, render dwóch kanałów z lektorem, wysyłka filmów. Wdraża się sam po każdym pushu. |
 | **GitHub Actions** | Bezgłowi agenci Claude Code do researchu i fact-checku, cotygodniowy ranking tematów (cron), materiały z Twitcha i całe odcinki Wyklipowanych, od zebrania klipów do gotowego renderu |
 | **Komputer z Windows** | Worker w tle uruchamiany przez Harmonogram zadań: materiały, których serwery nie pobiorą, i zadania agentów, gdy komputer jest włączony |
-| **Amazon Bedrock** | Kimi, GLM, Claude Haiku i Amazon Nova, wywoływane z uprawnieniami IAM i podpisem SigV4 |
+| **AWS** (Amazon Bedrock, IAM) | Kimi, GLM, Claude Haiku i Amazon Nova, wywoływane podpisanymi zapytaniami (SigV4) z osobnego użytkownika IAM, z bezpiecznikiem miesięcznego budżetu |
 
 ### Z czego jest zbudowane
 

@@ -34,7 +34,7 @@ All three also publish vertical Shorts, made automatically from every new film.
 |---|---|
 | First-pass research | Gemini with Google Search grounding (Wikipedia / Amazon Nova web grounding as fallback) |
 | Research verification and gap-filling | **Claude Sonnet** as an agent with web search and page fetching |
-| Outline, script, Shorts selection | **Kimi K3** on **Amazon Bedrock** (GLM-5 or Gemini as fallback) |
+| Outline, script, Shorts selection | **Kimi K3** on **Amazon Bedrock** (AWS), GLM-5 or Gemini as fallback |
 | Final fact-check of the finished script | **Claude Sonnet** (every claim, every comparison recalculated) |
 | Footage selection, "watching" video clips | Gemini vision on frame grids (Claude Haiku on Bedrock as fallback) |
 | Judging stream clips | Claude Haiku as a sieve, then **Claude Sonnet** for the final choice and order |
@@ -151,7 +151,7 @@ See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the stage-by-stage breakdown.
 | **Hetzner VPS** (2 vCPU, 4 GB RAM, Docker, managed with **Coolify**) | API, scheduler, database, rendering of the two narrated channels, uploads. Deploys automatically on every push. |
 | **GitHub Actions** | Headless Claude Code agents for research and fact-checking, a weekly topic ranking (cron), Twitch footage, and complete Wyklipowane episodes from clip collection to the final render |
 | **Owner's Windows PC** | Background worker started by Windows Task Scheduler: footage the servers cannot fetch, plus agent jobs when the machine is on |
-| **Amazon Bedrock** | Kimi, GLM, Claude Haiku and Amazon Nova, called with IAM credentials and SigV4-signed requests |
+| **AWS** (Amazon Bedrock, IAM) | Kimi, GLM, Claude Haiku and Amazon Nova, called through signed (SigV4) requests from a dedicated IAM user, with a monthly budget guard |
 
 ### What it is built with
 
