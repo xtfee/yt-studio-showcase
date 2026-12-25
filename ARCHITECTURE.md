@@ -104,7 +104,7 @@ topic → research → outline → script → factcheck → metadata → voice �
 - Images get Ken Burns motion computed in OpenCV with sub-pixel interpolation, which avoids the jitter of ffmpeg's integer `zoompan`.
 - Segments are cached by a hash of their content, so re-renders only redo what changed.
 
-**Animations.** Shots that explain scale or motion are rendered from real data: orbits from published elements, size and distance ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland, 3D simulations. A hard cap on their share of screen time keeps the film footage-first.
+**Animations.** Shots that explain scale or motion are rendered from real data: orbits from published elements, size and distance ladders, light-travel lookbacks, impact and race comparisons, mission timelines, ISS passes over Poland, 3D simulations. The numbers come from the fact-checked script or from published sources: NASA/JPL Horizons, NASA GIBS, CelesTrak, the Earth Impact Effects Program, Copernicus DEM, the Yale Bright Star Catalog, MIST stellar models, Galileo probe data and Wikidata. A hard cap on their share of screen time keeps the film footage-first.
 
 **Look**
 - Every photo gets a treatment chosen from its size and content:
@@ -157,7 +157,7 @@ music ── volume ── sidechaincompress ───────┘
 
 ## Agents on demand: PC and GitHub Actions
 
-Some work needs things a 4 GB VPS does not have: a Claude subscription, a residential IP (YouTube blocks datacenter downloads), or simply more time.
+Some work does not belong on a 4 GB VPS: agents that run on a Claude subscription, handling source footage, or simply long jobs.
 
 ```
 server ── job list (REST) ──┬── local worker on the owner's PC (Windows Task Scheduler)
@@ -169,7 +169,6 @@ server ── job list (REST) ──┬── local worker on the owner's PC (Wi
 - **Wake-ups.** While a job waits, the server dispatches the workflow at most every 30 minutes. A weekly cron refreshes the topic ranking.
 - **Deadlines** come from the premiere time. When one passes, the pipeline continues with its own fallback and reports it.
 - **Whole episodes too.** Wyklipowane is built entirely on a GitHub runner (about an hour per episode), so its renders never compete with the other channels for the VPS. The runner holds no cloud keys: it asks the server to look at frames.
-- **Platform limits are routed, not fought.** YouTube downloads happen only on the PC; Twitch works from GitHub too; the VPS only reads metadata.
 
 ## Second channel: AEZAKMI
 
@@ -206,8 +205,8 @@ collect → sieve (Haiku) → judge (Sonnet) → order and title → ads and zoo
 
 ## Operations
 
+- **Cost-aware routing.** Free tiers come first, with rotation between models and cooldowns. Writing runs on cloud credits and agent work on a flat subscription.
 - **Budget guard.** Cloud spending is metered per month. A first threshold sends a warning, the second turns the most expensive model off and hands the writing to a cheaper one.
-
 - `/health` exposes a fingerprint of the running code, so after a deploy it is clear whether the new container is live before anything is triggered.
 - Manual controls:
   - `/redo?from_stage=`
